@@ -748,7 +748,7 @@ button { cursor: pointer; }
 
 @media (max-width: 760px) {
   .ops-shell { display: block; }
-  .ops-sidebar { position: fixed; z-index: 5; right: 0; bottom: 0; left: 0; display: block; height: auto; padding: 0; background: rgba(13,57,44,.97); box-shadow: 0 -7px 22px rgba(10,40,30,.17); }
+  .ops-sidebar { position: fixed; z-index: 5; top: auto; right: 0; bottom: 0; left: 0; display: block; height: auto; padding: 0; background: rgba(13,57,44,.97); box-shadow: 0 -7px 22px rgba(10,40,30,.17); }
   .ops-sidebar .ops-brand, .ops-workspace-label, .ops-side-bottom { display: none; }
   .ops-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
   .ops-nav a { flex-direction: column; gap: 3px; padding: 9px 3px 8px; border-radius: 0; font-size: 9px; text-align: center; }
