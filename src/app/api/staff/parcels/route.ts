@@ -15,11 +15,64 @@ const parcelInput = z.object({
   conditionNote: z.string().trim().max(500).optional().or(z.literal("")),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
   const user = await requireStaff();
-  if (!user) return NextResponse.json({ message: "Sign in is required." }, { status: 401 });
 
-  return NextResponse.json({ parcels: await getStaffParcels() });
+  if (!user) {
+    return NextResponse.json(
+      { message: "Sign in is required." },
+      { status: 401 },
+    );
+  }
+
+  const requestedTrackingNo = new URL(request.url).searchParams.get(
+    "trackingNo",
+  );
+
+  if (requestedTrackingNo) {
+    const trackingNo = normalizeTracking(requestedTrackingNo);
+
+    if (trackingNo.length < 4 || trackingNo.length > 80) {
+      return NextResponse.json(
+        { message: "Enter a valid tracking number." },
+        { status: 400 },
+      );
+    }
+
+    const parcel = await prisma.parcel.findUnique({
+      where: { trackingNo },
+      select: {
+        id: true,
+        trackingNo: true,
+        status: true,
+        student: {
+          select: {
+            displayName: true,
+          },
+        },
+      },
+    });
+
+    if (!parcel) {
+      return NextResponse.json(
+        { message: "No parcel is registered with this tracking number." },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json({
+      parcel: {
+        id: parcel.id,
+        trackingNo: parcel.trackingNo,
+        receiverName: parcel.student.displayName,
+        status: parcel.status,
+      },
+    });
+  }
+
+  return NextResponse.json({
+    parcels: await getStaffParcels(),
+  });
 }
 
 export async function POST(request: Request) {

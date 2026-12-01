@@ -2,6 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { CourierLabelScanner } from "@/components/courier-label-scanner";
 import type { ParcelStatus } from "@/generated/prisma/client";
 import type { StaffParcelRecord } from "@/lib/staff-data";
 
@@ -24,6 +25,53 @@ export function ParcelWorkspace({ initialParcels }: { initialParcels: StaffParce
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [claim, setClaim] = useState<ClaimResult | null>(null);
+  async function handleScannedTracking(rawTrackingNumber: string) {
+  const trackingNo = rawTrackingNumber
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "");
+
+  if (!trackingNo) {
+    setNotice(
+      "The scanner did not return a tracking number. Try again or enter it manually.",
+    );
+    return;
+  }
+
+  setNotice("");
+
+  try {
+    const response = await fetch(
+      `/api/staff/parcels?trackingNo=${encodeURIComponent(trackingNo)}`,
+    );
+
+    const body = await response.json();
+
+    if (response.status === 404) {
+      setQuery(trackingNo);
+      setNotice(
+        `${trackingNo} is not registered. Register it before scanning again.`,
+      );
+      return;
+    }
+
+    if (!response.ok) {
+      setNotice(body.message || "Unable to look up this tracking number.");
+      return;
+    }
+
+    setQuery(trackingNo);
+    await refreshParcels(body.parcel.id);
+
+    setNotice(
+      `Found ${body.parcel.trackingNo} for ${body.parcel.receiverName}.`,
+    );
+  } catch {
+    setNotice(
+      "The scanner could not reach the protected parcel service. Try again.",
+    );
+  }
+}
 
   const visibleParcels = useMemo(() => parcels.filter((parcel) => {
     const term = query.trim().toLowerCase();
@@ -111,6 +159,12 @@ export function ParcelWorkspace({ initialParcels }: { initialParcels: StaffParce
       <label>Condition note <small>optional</small><input value={parcelForm.conditionNote} onChange={(event) => setParcelForm({ ...parcelForm, conditionNote: event.target.value })} placeholder="e.g. Outer box marked fragile" /></label>
       <button className="ops-primary-button" disabled={saving} type="submit">{saving ? "Saving…" : "Save parcel record →"}</button>
     </form></section>}
+
+    <CourierLabelScanner
+  disabled={saving}
+  onDetected={(trackingNo) => void handleScannedTracking(trackingNo)}
+/>
+
 
     <section className="ops-parcel-tools"><label className="ops-search"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tracking, recipient, matric or courier" /></label><div className="ops-filter-group">{(["ALL", "PROCESSING", "READY", "EXCEPTION", "COLLECTED"] as const).map((value) => <button key={value} className={filter === value ? "active" : ""} onClick={() => setFilter(value)}>{value === "ALL" ? "All" : statusLabels[value]}</button>)}</div></section>
 
