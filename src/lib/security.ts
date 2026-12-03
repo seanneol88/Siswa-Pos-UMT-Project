@@ -8,10 +8,6 @@ export function normalizeTracking(value: string) {
   return value.trim().toUpperCase().replace(/\s+/g, "");
 }
 
-export function normalizeMatric(value: string) {
-  return value.trim().toUpperCase().replace(/\s+/g, "");
-}
-
 export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   const derived = (await scrypt(password, salt, KEY_LENGTH)) as Buffer;

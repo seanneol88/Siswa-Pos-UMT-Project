@@ -548,7 +548,7 @@ button { cursor: pointer; }
 .ops-table-card { margin-top: 16px; padding: 26px; }
 .ops-text-link { color: var(--pine); font-size: 11px; font-weight: 800; }
 .ops-data-table { min-width: 600px; margin-top: 21px; border-top: 1px solid #e2eae2; }
-.ops-data-row { display: grid; grid-template-columns: 1.15fr 1.35fr 1.05fr 1.05fr .75fr; gap: 15px; align-items: center; min-height: 57px; color: #4b6356; border-bottom: 1px solid #e5ece5; font-size: 11px; }
+.ops-data-row { display: grid; grid-template-columns: 1.15fr 1.35fr 1.05fr .9fr; gap: 15px; align-items: center; min-height: 57px; color: #4b6356; border-bottom: 1px solid #e5ece5; font-size: 11px; }
 .ops-data-row > code { color: #275342; font-family: "Courier New", monospace; font-size: 11px; font-weight: 700; }
 .ops-data-row small { color: #86968b; font-size: 9px; }
 .ops-data-row time { color: #75877b; font-size: 10px; }
@@ -577,9 +577,15 @@ button { cursor: pointer; }
 .ops-register-form label, .detail-editor label, .ops-verify-card label { display: grid; gap: 7px; color: inherit; font-size: 10px; font-weight: 800; }
 .ops-register-form label { color: #d1e4d5; }
 .ops-register-form label small { color: #9dbba5; font-size: 9px; font-weight: 600; }
-.ops-register-form input, .detail-editor select, .detail-editor textarea, .ops-verify-card textarea { width: 100%; min-height: 41px; padding: 0 11px; color: #234435; background: white; border: 1px solid transparent; border-radius: 7px; outline: none; font-size: 12px; font-weight: 600; }
-.ops-register-form input:focus, .detail-editor select:focus, .detail-editor textarea:focus, .ops-verify-card textarea:focus { border-color: var(--leaf); box-shadow: 0 0 0 3px rgba(215,255,151,.15); }
+.ops-register-form input, .detail-editor select, .detail-editor textarea, .ops-verify-card textarea, .ops-verify-card input:not([type="checkbox"]) { width: 100%; min-height: 41px; padding: 0 11px; color: #234435; background: white; border: 1px solid transparent; border-radius: 7px; outline: none; font-size: 12px; font-weight: 600; }
+.ops-register-form input:focus, .detail-editor select:focus, .detail-editor textarea:focus, .ops-verify-card textarea:focus, .ops-verify-card input:not([type="checkbox"]):focus { border-color: var(--leaf); box-shadow: 0 0 0 3px rgba(215,255,151,.15); }
 .ops-register-form .ops-primary-button { align-self: end; min-height: 41px; color: #173f2f; background: var(--leaf); box-shadow: none; }
+.local-ocr-card { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: center; padding: 13px; color: #d8ebdc; background: rgba(255,255,255,.08); border: 1px solid rgba(215,255,151,.24); border-radius: 9px; }
+.local-ocr-card .eyebrow { margin-bottom: 5px; color: var(--leaf); font-size: 8px; }
+.local-ocr-card h3 { margin: 0; color: white; font-size: 13px; letter-spacing: -.02em; }
+.local-ocr-card p:not(.eyebrow) { margin: 5px 0 0; color: #c5ddcb; font-size: 10px; line-height: 1.45; }
+.local-ocr-card .ops-secondary-button { min-height: 38px; color: #163e2e; background: var(--leaf); white-space: nowrap; }
+.local-ocr-message { grid-column: 1 / -1; margin: 0 !important; color: #d9ebdc !important; font-size: 9px !important; }
 .ops-parcel-tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 29px; }
 .ops-search { display: flex; flex: 1 1 270px; align-items: center; max-width: 435px; gap: 8px; padding: 0 13px; color: #718477; background: white; border: 1px solid #dbe5db; border-radius: 9px; }
 .ops-search span { font-size: 20px; transform: rotate(-18deg); }
@@ -665,6 +671,8 @@ button { cursor: pointer; }
 .verify-lede { margin: 24px 0 17px; color: #607469; font-size: 12px; line-height: 1.6; }
 .ops-verify-card form { display: grid; gap: 13px; }
 .ops-verify-card label { color: #496252; }
+.collection-attestation { grid-template-columns: 17px minmax(0, 1fr); align-items: start; padding: 11px; color: #355947 !important; background: #f1f7f1; border: 1px solid #d7e5d7; border-radius: 8px; line-height: 1.45; }
+.collection-attestation input { width: 15px; height: 15px; margin: 0; accent-color: var(--pine); }
 .ops-verify-card textarea { min-height: 107px; padding: 12px; resize: vertical; font-family: "Courier New", monospace; font-size: 11px; font-weight: 600; }
 .verification-success { display: flex; gap: 12px; margin-top: 19px; padding: 15px; color: #255b42; background: #e4f4e7; border: 1px solid #c1e1c7; border-radius: 10px 10px 3px 10px; }
 .verification-success > span { display: grid; flex: 0 0 auto; width: 34px; height: 34px; place-items: center; color: white; background: var(--pine); border-radius: 50%; font-weight: 800; }
