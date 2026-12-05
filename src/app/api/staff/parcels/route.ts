@@ -26,7 +26,7 @@ export async function GET(request: Request) {
 
     const parcel = await prisma.parcel.findUnique({
       where: { trackingNo },
-      select: { id: true, trackingNo: true, receiverName: true, status: true },
+      select: { trackingNo: true, receiverName: true, status: true },
     });
 
     if (!parcel) {
