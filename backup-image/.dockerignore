@@ -1,0 +1,6 @@
+# The backup-image build context contains only the reviewed Dockerfile and entrypoint.
+# This prevents a future build from accidentally receiving repository files or secrets.
+*
+!Dockerfile
+!siswa-pos-postgres-backup
+!.dockerignore

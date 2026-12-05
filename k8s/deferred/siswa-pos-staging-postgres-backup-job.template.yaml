@@ -25,6 +25,10 @@ spec:
       restartPolicy: Never
       securityContext:
         runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -35,6 +39,10 @@ spec:
           imagePullPolicy: IfNotPresent
           command: ["/usr/local/bin/siswa-pos-postgres-backup"]
           env:
+            # Deliberately fails the entrypoint even if the Job is mistakenly
+            # unsuspended. A separate approved change must review any change.
+            - name: BACKUP_EXECUTION_APPROVED
+              value: not-approved
             - name: BACKUP_ENVIRONMENT
               value: staging
             - name: BACKUP_OBJECT_PREFIX

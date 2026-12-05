@@ -1,0 +1,164 @@
+#!/bin/sh
+# Deliberately quiet: do not add `set -x`, echo environment values, or print
+# database/S3/encryption material. This entrypoint is source-only until its
+# image, Secrets, harmless test and change window are separately approved.
+set -eu
+
+PATH='/usr/local/bin:/usr/bin:/bin'
+export PATH
+umask 077
+
+work_dir=''
+
+fail() {
+  printf '%s\n' "backup job failed: $1" >&2
+  exit 1
+}
+
+cleanup() {
+  if [ -n "${work_dir}" ] && [ -d "${work_dir}" ]; then
+    rm -rf -- "${work_dir}" || true
+  fi
+}
+
+on_signal() {
+  cleanup
+  exit 143
+}
+
+trap cleanup EXIT
+trap on_signal HUP INT TERM
+
+require_value() {
+  variable_name="$1"
+  eval "variable_value=\${${variable_name}-}"
+  if [ -z "${variable_value}" ]; then
+    fail "required runtime configuration is unavailable"
+  fi
+}
+
+require_command() {
+  if ! command -v "$1" >/dev/null 2>&1; then
+    fail "required backup tool is unavailable"
+  fi
+}
+
+# A second explicit execution gate protects against an accidental Job
+# unsuspend or image substitution. The deferred template intentionally sets
+# this to not-approved and a future change must review any replacement.
+if [ "${BACKUP_EXECUTION_APPROVED-not-approved}" != 'approved' ]; then
+  fail 'backup execution has not been approved'
+fi
+
+for command_name in pg_dump age s5cmd sha256sum date mktemp od tr awk; do
+  require_command "${command_name}"
+done
+
+for variable_name in \
+  BACKUP_ENVIRONMENT \
+  BACKUP_OBJECT_PREFIX \
+  DATABASE_URL \
+  AWS_ACCESS_KEY_ID \
+  AWS_SECRET_ACCESS_KEY \
+  S3_ENDPOINT \
+  S3_REGION \
+  S3_BUCKET \
+  BACKUP_ENCRYPTION_RECIPIENT; do
+  require_value "${variable_name}"
+done
+
+if [ "${BACKUP_ENVIRONMENT}" != 'staging' ]; then
+  fail 'backup environment is not permitted'
+fi
+
+if [ "${BACKUP_OBJECT_PREFIX}" != 'siswa-pos/staging/postgres' ]; then
+  fail 'backup object prefix is not permitted'
+fi
+
+case "${S3_ENDPOINT}" in
+  https://*) ;;
+  *) fail 'backup endpoint must use HTTPS' ;;
+esac
+
+case "${BACKUP_ENCRYPTION_RECIPIENT}" in
+  age1*) ;;
+  *) fail 'backup encryption recipient is not an age public recipient' ;;
+esac
+
+# AWS SDK-compatible clients use these non-secret settings. Do not add a
+# credential profile, endpoint, bucket or key to the image filesystem.
+export AWS_REGION="${S3_REGION}"
+export AWS_DEFAULT_REGION="${S3_REGION}"
+export AWS_EC2_METADATA_DISABLED='true'
+
+mkdir -p "${TMPDIR:-/work/tmp}"
+work_dir="$(mktemp -d "${TMPDIR:-/work/tmp}/siswa-pos-backup.XXXXXX")"
+
+backup_timestamp="$(date -u '+%Y%m%dT%H%M%SZ')"
+backup_suffix="$(LC_ALL=C od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+if [ -z "${backup_suffix}" ]; then
+  fail 'unable to create backup object suffix'
+fi
+
+object_stem="${BACKUP_OBJECT_PREFIX}/${backup_timestamp}-${backup_suffix}"
+dump_path="${work_dir}/backup.dump"
+encrypted_path="${work_dir}/backup.dump.age"
+checksum_path="${work_dir}/backup.dump.age.sha256"
+manifest_path="${work_dir}/backup.manifest.json"
+
+# Supply the connection string through libpq environment rather than a command
+# argument. It remains injected at runtime only and is never printed.
+export PGDATABASE="${DATABASE_URL}"
+if ! pg_dump --format=custom --no-owner --no-privileges --file="${dump_path}"; then
+  unset PGDATABASE
+  fail 'logical dump did not complete'
+fi
+unset PGDATABASE
+
+if ! age --encrypt --recipient "${BACKUP_ENCRYPTION_RECIPIENT}" --output "${encrypted_path}" "${dump_path}"; then
+  fail 'application-side encryption did not complete'
+fi
+
+encrypted_sha256="$(sha256sum "${encrypted_path}" | awk '{print $1}')"
+case "${encrypted_sha256}" in
+  ???????*) ;;
+  *) fail 'encrypted checksum could not be calculated' ;;
+esac
+printf '%s  %s\n' "${encrypted_sha256}" 'backup.dump.age' > "${checksum_path}"
+
+# The manifest deliberately excludes the endpoint, bucket name, credentials,
+# database URL and dump contents. Its object key is a non-personal randomised
+# operational identifier needed by the recovery record.
+pg_dump_version="$(pg_dump --version)"
+age_version="$(age --version)"
+s5cmd_version="$(s5cmd version)"
+printf '%s\n' \
+  '{' \
+  "  \"backup_timestamp_utc\": \"${backup_timestamp}\", " \
+  "  \"object_key\": \"${object_stem}.dump.age\", " \
+  '  "format": "pg_dump-custom",' \
+  '  "encryption": "age",' \
+  "  \"encrypted_sha256\": \"${encrypted_sha256}\", " \
+  "  \"pg_dump_version\": \"${pg_dump_version}\", " \
+  "  \"age_version\": \"${age_version}\", " \
+  "  \"s3_client_version\": \"${s5cmd_version}\", " \
+  '  "upload_status": "completed"' \
+  '}' > "${manifest_path}"
+
+# Direct file-to-object copies only. Do not replace these with sync/list/delete
+# operations; the B2 writer key is deliberately restricted to the backup prefix.
+upload_file() {
+  source_path="$1"
+  object_key="$2"
+  if ! s5cmd --endpoint-url "${S3_ENDPOINT}" cp "${source_path}" "s3://${S3_BUCKET}/${object_key}" >/dev/null 2>&1; then
+    fail 'off-cluster upload did not complete'
+  fi
+}
+
+upload_file "${encrypted_path}" "${object_stem}.dump.age"
+upload_file "${checksum_path}" "${object_stem}.dump.age.sha256"
+upload_file "${manifest_path}" "${object_stem}.manifest.json"
+
+# Do not print endpoint, bucket, key ID, credentials, full object path or dump
+# content. The full key exists only in the non-sensitive manifest/change record.
+printf '%s\n' "backup delivery completed: timestamp=${backup_timestamp} suffix=${backup_suffix} sha256=${encrypted_sha256} status=success"

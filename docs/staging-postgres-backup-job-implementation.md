@@ -14,13 +14,15 @@ The design uses the bucket-restricted, write-only B2 application key already sto
 
 | File | Role | Safety property |
 | --- | --- | --- |
-| `k8s/deferred/siswa-pos-staging-postgres-backup-job.template.yaml` | Suspended Job template and explicit runtime-secret interfaces | Not referenced by kustomize; placeholder image cannot run |
+| `k8s/deferred/siswa-pos-staging-postgres-backup-job.template.yaml` | Suspended Job template and explicit runtime-secret interfaces | Not referenced by kustomize; placeholder image and a second execution gate cannot run |
+| `backup-image/Dockerfile` and `backup-image/siswa-pos-postgres-backup` | Dedicated backup image recipe and quiet backup entrypoint | Required immutable-source placeholders make the image intentionally non-buildable as committed |
+| `docs/staging-postgres-backup-image-build.md` | Image supply-chain, runtime and future test gate | Source-only; no image is built or published |
 | `docs/staging-postgres-backup-and-rollback.md` | Backup/restore gate and recovery decision tree | Planning only |
 | `docs/backblaze-b2-backup-foundation-checklist.md` | Bucket/key account controls | No resource values committed |
 
 ## Required immutable backup image
 
-Before this template can be made runnable, build and review a dedicated image that is pinned by digest and contains:
+Before this template can be made runnable, build and review the dedicated image described in [staging-postgres-backup-image-build.md](./staging-postgres-backup-image-build.md). It must be pinned by digest and contain:
 
 - PostgreSQL **16** client tools compatible with the staging database major version;
 - an S3-compatible client that supports the selected B2 endpoint;
@@ -76,9 +78,11 @@ A successful S3 upload response is the writer Job's evidence of delivery. Availa
 Before an approved unsuspend/apply, review that the template has all properties below:
 
 - [ ] `spec.suspend: true` remains until the approved runtime image and Secrets are ready.
+- [ ] `BACKUP_EXECUTION_APPROVED` remains `not-approved` until the approved change window explicitly permits a one-shot test or staging backup.
 - [ ] Image reference is changed from placeholder to an approved immutable digest only.
 - [ ] `automountServiceAccountToken: false` remains set.
-- [ ] The backup Pod runs non-root, with privilege escalation disabled, all Linux capabilities dropped, a read-only root filesystem and RuntimeDefault seccomp.
+- [ ] The backup Pod runs as the reviewed image's non-root user/group; its `fsGroup` makes only the `emptyDir` work volume writable.
+- [ ] The backup Pod has privilege escalation disabled, all Linux capabilities dropped, a read-only root filesystem and RuntimeDefault seccomp.
 - [ ] An `emptyDir` is the only writable work area.
 - [ ] The Job has `backoffLimit: 0`, bounded active deadline and cleanup TTL.
 - [ ] No `envFrom` imports broad Secret contents.
