@@ -44,6 +44,8 @@ The exact names may change during an approved implementation. The separation mus
 
 ## Future backup job design
 
+The detailed source-only secret contract, backup algorithm and deferred suspended Job template are in [staging-postgres-backup-job-implementation.md](./staging-postgres-backup-job-implementation.md). They are not deployable until a separately reviewed immutable backup image and runtime secrets exist.
+
 An authorised future implementation should use a purpose-built, pinned, reviewed backup image containing:
 
 - PostgreSQL 16 client tools;
