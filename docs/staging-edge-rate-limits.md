@@ -9,8 +9,14 @@ This runbook prepares the approved Cloudflare-primary and Traefik-fallback rate 
 - Cloudflare Access remains the identity gate for staging.
 - Cloudflare rate limits are the public-edge control.
 - Traefik rate limits are a defence-in-depth fallback at the Kubernetes origin.
-- The Traefik configuration trusts `CF-Connecting-IP` **only** when direct traffic cannot reach the staging IngressRoute and the request reached Traefik through the Cloudflare Tunnel.
+- The Traefik configuration trusts `CF-Connecting-IP` only from host loopback after the Cloudflare Tunnel is explicitly changed to target Traefik through the documented local NodePort path.
 - Never add an unauthenticated origin route or expose PostgreSQL publicly.
+
+## Current routing observation
+
+At planning time, `staging.siswapos.app` reaches the older demo workload through a Cloudflare Tunnel route that targets the internal Kubernetes Service directly. It does **not** traverse Traefik, so the deferred Traefik middlewares in this repository are not active for the current route.
+
+Do not apply `siswa-pos-staging-edge-hardening.yaml` until the separately prepared [tunnel-through-Traefik plan](./staging-tunnel-through-traefik-plan.md) has passed its pre-flight checks and a staging change window explicitly approves the route update.
 
 ## Intended limits
 
@@ -60,11 +66,12 @@ Set the thresholds and periods from the table above. The final generic staff rul
 
 ## 3. Traefik fallback configuration — do not apply during preparation
 
-`k8s/deferred/siswa-pos-staging-edge-hardening.yaml` contains the matching Traefik middlewares and an update to the deferred `siswa-pos-staging` IngressRoute. It is deliberately not referenced by `k8s/base/kustomization.yaml`.
+`k8s/deferred/siswa-pos-staging-edge-hardening.yaml` contains the matching Traefik middlewares and an update to the deferred `siswa-pos-staging` IngressRoute. It is deliberately not referenced by `k8s/base/kustomization.yaml`. `k8s/deferred/traefik-cloudflared-loopback-forwarded-headers.yaml` prepares the K3s Traefik forwarded-header trust boundary required before rate limits can use `CF-Connecting-IP` safely.
 
-After explicit staging-change approval and completion of the prerequisites, an authorised operator can validate the manifest against the live cluster before considering an apply:
+After explicit staging-change approval and completion of the prerequisites, an authorised operator can validate the manifests against the live cluster before considering an apply:
 
 ```powershell
+kubectl apply --dry-run=server -f .\k8s\deferred\traefik-cloudflared-loopback-forwarded-headers.yaml
 kubectl apply --dry-run=server -f .\k8s\deferred\siswa-pos-traefik-ingressroute.yaml
 kubectl apply --dry-run=server -f .\k8s\deferred\siswa-pos-staging-edge-hardening.yaml
 ```

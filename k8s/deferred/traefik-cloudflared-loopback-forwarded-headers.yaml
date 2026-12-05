@@ -1,0 +1,21 @@
+# PREPARED ONLY — do not apply without a separately approved staging change.
+#
+# This K3s cluster currently has no HelmChartConfig named `traefik`. The future
+# approved tunnel route is intended to send only staging.siswapos.app traffic
+# from the cloudflared system service to Traefik over host loopback. Trusting
+# CF-Connecting-IP only from loopback prevents LAN-originated NodePort traffic
+# from choosing its own client IP for rate-limit attribution.
+#
+# Before any apply, confirm the live packaged Traefik HelmChart still supports
+# `additionalArguments`, merge this with any new HelmChartConfig created since
+# this plan, and use server-side dry-run. This setting is global to Traefik's
+# `web` entry point; assess other routes before applying it.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    additionalArguments:
+      - "--entrypoints.web.forwardedHeaders.trustedIPs=127.0.0.1/32,::1/128"
