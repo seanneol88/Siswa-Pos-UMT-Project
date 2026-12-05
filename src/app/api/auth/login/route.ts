@@ -17,18 +17,14 @@ export async function POST(request: Request) {
 
   const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
   if (!user || !user.active || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
-    return NextResponse.json({ message: "The demo sign-in details are not recognised." }, { status: 401 });
+    return NextResponse.json({ message: "The sign-in details are not recognised." }, { status: 401 });
   }
 
   const token = createOpaqueToken();
   const expiresAt = sessionExpiry();
-  await prisma.session.create({
-    data: { userId: user.id, tokenHash: hashToken(token), expiresAt },
-  });
+  await prisma.session.create({ data: { userId: user.id, tokenHash: hashToken(token), expiresAt } });
 
-  const response = NextResponse.json({
-    user: { displayName: user.displayName, email: user.email, role: user.role },
-  });
+  const response = NextResponse.json({ user: { displayName: user.displayName, email: user.email, role: user.role } });
   response.cookies.set({
     name: SESSION_COOKIE,
     value: token,

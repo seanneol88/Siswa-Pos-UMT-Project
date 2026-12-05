@@ -4,8 +4,9 @@ import { requireStaff } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
+const editableStatus = z.enum(["PROCESSING", "READY", "EXCEPTION", "UNCLAIMED"]);
 const updateInput = z.object({
-  status: z.nativeEnum(ParcelStatus).optional(),
+  status: editableStatus.optional(),
   staffNote: z.string().trim().max(500).optional(),
   conditionNote: z.string().trim().max(500).optional(),
 }).refine((data) => data.status !== undefined || data.staffNote !== undefined || data.conditionNote !== undefined, {
@@ -24,8 +25,8 @@ export async function PUT(request: Request, { params }: RouteContext) {
   const { id } = await params;
   const current = await prisma.parcel.findUnique({ where: { id } });
   if (!current) return NextResponse.json({ message: "The parcel record could not be found." }, { status: 404 });
-  if (current.status === ParcelStatus.COLLECTED && parsed.data.status && parsed.data.status !== ParcelStatus.COLLECTED) {
-    return NextResponse.json({ message: "Collected parcels cannot be moved back into the active workflow." }, { status: 409 });
+  if (current.status === ParcelStatus.COLLECTED) {
+    return NextResponse.json({ message: "Collected parcels are locked. Record collection only at the collection desk." }, { status: 409 });
   }
 
   const nextStatus = parsed.data.status ?? current.status;
@@ -56,5 +57,5 @@ export async function PUT(request: Request, { params }: RouteContext) {
     return updated;
   });
 
-  return NextResponse.json({ parcel: { id: parcel.id, trackingNo: parcel.trackingNo, status: parcel.status } });
+  return NextResponse.json({ parcel: { id: parcel.id, trackingNo: parcel.trackingNo, receiverName: parcel.receiverName, status: parcel.status } });
 }

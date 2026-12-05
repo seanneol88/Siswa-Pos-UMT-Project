@@ -23,4 +23,8 @@ jobs:
         env:
           DATABASE_URL: postgresql://build:build@127.0.0.1:5432/siswa_pos?schema=public
       - run: npm run lint
-      - run: npm run build
+      - name: Build application
+        run: npm run build
+        env:
+          # A non-secret build-only value lets route-module evaluation initialise Prisma in CI.
+          DATABASE_URL: postgresql://build:build@127.0.0.1:5432/siswa_pos?schema=public
