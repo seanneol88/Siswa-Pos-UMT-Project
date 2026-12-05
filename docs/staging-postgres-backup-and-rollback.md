@@ -23,7 +23,7 @@ The eventual backup design must meet all of the following conditions:
 2. **Off-cluster destination:** upload to a dedicated S3-compatible bucket/prefix that is not hosted only on the same Kubernetes node.
 3. **Encryption in transit and at rest:** use HTTPS to the object store; require provider-side encryption and application-side encryption of the dump with an approved recovery key.
 4. **Least privilege:** the S3 credential can write/list only the Siswa Pos staging backup prefix. It must not administer the bucket, the Cloudflare zone, Kubernetes, or other systems.
-5. **Separate recovery material:** keep the application-side decryption private key outside the cluster and outside the backup bucket. Do not place it in the Siswa Pos runtime secret.
+5. **Separate recovery material:** keep the application-side decryption private key outside the cluster and outside the backup bucket. Do not place it in the Siswa Pos runtime secret. See the selected two-copy custody design in [backup-encryption-key-custody.md](./backup-encryption-key-custody.md).
 6. **No secrets in source or logs:** database/S3/encryption credentials are injected from dedicated Kubernetes Secrets at runtime. Commands must not echo them. Do not use shell tracing.
 7. **Integrity proof:** calculate a SHA-256 checksum of the encrypted object and retain a small non-sensitive manifest with timestamp, tool versions, checksum, object key and success/failure status.
 8. **Restore drill:** restore into a disposable, isolated PostgreSQL database before relying on a backup for migration approval.
