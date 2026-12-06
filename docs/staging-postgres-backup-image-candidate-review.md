@@ -15,7 +15,15 @@ BACKUP_EXECUTION_APPROVED remains not-approved
 no Secrets, public recipient, image digest or object-store values exist in Git
 ```
 
-No candidate is selected for a particular CPU architecture until a future approved, read-only confirmation determines the protected-staging node architecture. That confirmation must record only the architecture result, not hostnames, IP addresses, tunnel details or credentials.
+## Architecture preflight result
+
+A separately approved, read-only Kubernetes query on 2026-10-11 returned one unique protected-staging node architecture:
+
+```text
+amd64
+```
+
+This selects the `amd64` rows below as the only candidates eligible for a future source-pinning review. The check returned only architecture values; hostnames, IP addresses, tunnel details and credentials are intentionally not recorded. This result does **not** approve a Dockerfile edit, image build, image publication, Kubernetes change, B2 request or database operation.
 
 ## Candidate: PostgreSQL client base
 
