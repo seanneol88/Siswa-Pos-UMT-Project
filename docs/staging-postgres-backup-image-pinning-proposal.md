@@ -4,7 +4,7 @@
 
 ## Purpose
 
-This proposal converts the completed candidate review and read-only `amd64` architecture preflight into a future source-pinning checklist. It identifies the non-secret values that a separate, approved Dockerfile-pinning change would need, but it intentionally leaves the PostgreSQL image digest unresolved until it can be read afresh from the official registry at the time of that change.
+This proposal converts the completed candidate review and read-only `amd64` architecture preflight into a future source-pinning checklist. The resulting public registry/config and tool-review observations are recorded in [staging-postgres-backup-image-pinning-evidence.md](./staging-postgres-backup-image-pinning-evidence.md). It identifies the non-secret values that a separate, approved Dockerfile-pinning change would need, but it intentionally leaves the PostgreSQL image digest unresolved until it can be read afresh from the official registry at the time of that change.
 
 A source pinning change is more consequential than this proposal: it can make the dedicated image recipe buildable. It must not be combined with an image build, image push, Secret creation, key generation, B2 request, database operation or Kubernetes apply.
 
