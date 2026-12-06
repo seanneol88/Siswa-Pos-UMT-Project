@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Prebuilt local OCR worker/core assets are served as static files, not application source.
+    "public/ocr/**",
   ]),
 ]);
 

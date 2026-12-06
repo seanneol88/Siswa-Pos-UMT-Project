@@ -12,8 +12,10 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # v5 uses the supported Node 24 action runtime; this does not change
+      # the application Node version configured below.
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -23,4 +25,8 @@ jobs:
         env:
           DATABASE_URL: postgresql://build:build@127.0.0.1:5432/siswa_pos?schema=public
       - run: npm run lint
-      - run: npm run build
+      - name: Build application
+        run: npm run build
+        env:
+          # A non-secret build-only value lets route-module evaluation initialise Prisma in CI.
+          DATABASE_URL: postgresql://build:build@127.0.0.1:5432/siswa_pos?schema=public
