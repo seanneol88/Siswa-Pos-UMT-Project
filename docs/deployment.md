@@ -1,36 +1,35 @@
-# Deployment runbook — first public demo
+# Deferred protected-staging deployment boundary
 
-## Prerequisites
+> **No protected-staging deployment is approved by this document.** The current Siswa Pos submission is the fictional-data minimum-data MVP on the feature branch. Keep PR #1 as Draft unless the project owner explicitly changes that decision.
 
-- `siswapos.app` Cloudflare zone is active.
-- A Cloudflare Tunnel is created on the homelab host.
-- The image is built from a pinned commit/tag, never a mutable `latest` tag.
-- `DATABASE_URL` is added directly to the Kubernetes runtime secret, never committed.
+## Current release status
 
-## Safe release order
+The implemented workflow is ready for code/submission review after local fictional-data validation and passing GitHub Actions checks. It is not a live staging or production release.
 
-1. Run `npm ci`, `npm run db:generate`, `npm run lint` and `npm run build`.
-2. Build and publish an immutable image tag.
-3. Review Kubernetes manifests and replace the placeholder image reference.
-4. Client-validate manifests before applying them.
-5. Apply the namespace, runtime secret, service and deployment.
-6. Confirm the ready pod is using the intended immutable image.
-7. Verify `/api/health` locally through the service/IngressRoute.
-8. Add the `siswapos.app` ingress rule to the existing Cloudflare Tunnel configuration.
-9. Create a Cloudflare DNS route for the tunnel using the tunnel tooling; do not point the domain at a raw home IP.
-10. Verify the public URL and then enrol the public health endpoint in Uptime Kuma.
+The old demo Kubernetes/deployment configuration predates the minimum-data workflow and must not be used to deploy it.
 
-## Validation gates
+## Required gates before a future protected-staging deployment
 
-- The page footer visibly says it is an academic prototype using demo data only.
-- `https://siswapos.app/api/health` returns `200` and `status: ok`.
-- The active Kubernetes Pod image matches the intended immutable release tag.
-- There is no externally exposed PostgreSQL service.
-- A failed or invalid image tag has a documented rollback route.
+All of the following require separate explicit approval and a change window:
 
-## Deferred until the application has authentication
+1. Review the final application image and compatibility of the current Prisma schema/migration path.
+2. Complete the separately documented encrypted logical PostgreSQL backup path.
+3. Build/scan/review the dedicated backup image, create the approved runtime-secret boundaries, and perform an isolated fictional-data restore drill.
+4. Confirm Cloudflare Access remains enforced and separately approve any Tunnel/Traefik/rate-limit route change.
+5. Review deferred Kubernetes resources and use an immutable application image reference.
+6. Deploy only fictional staging records, run protected smoke checks, and retain a documented rollback owner/decision path.
 
-- Staff/admin operational endpoints
-- Real student or parcel information
-- QR claim issue and collection confirmation
-- Database backup job for anything beyond fictional demonstration data
+See:
+
+- [`staging-postgres-backup-and-rollback.md`](./staging-postgres-backup-and-rollback.md)
+- [`staging-postgres-backup-job-implementation.md`](./staging-postgres-backup-job-implementation.md)
+- [`staging-tunnel-through-traefik-plan.md`](./staging-tunnel-through-traefik-plan.md)
+- [`staging-edge-rate-limits.md`](./staging-edge-rate-limits.md)
+
+## Never use these shortcuts
+
+- Do not deploy the old demo manifest for the minimum-data workflow.
+- Do not reset, migrate, seed, back up, or restore protected staging without its approved change plan.
+- Do not place B2/database/encryption credentials in Git, CI, screenshots, or a web Deployment.
+- Do not weaken Cloudflare Access, Tunnel, or origin controls to meet a deadline.
+- Do not use real operational data during academic prototype validation.

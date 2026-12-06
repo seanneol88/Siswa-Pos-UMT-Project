@@ -1,23 +1,49 @@
 # Privacy and security boundary
 
-## Demo deployment rules
+## Scope
 
-The public deployment uses fictional records only. It must never include real student names, matric numbers, parcel tracking numbers, screenshots of operational records, credentials, or institution-owned data without written approval and a reviewed operating process.
+Siswa Pos is an academic prototype using fictional local/demo records only. It is not approved for real receiver, parcel, label, account, or institution-owned operational data.
 
-The public footer and README must say: **Academic prototype — demo data only — not an official UMT or Pos Siswa production service.**
+The MVP uses the minimum operational record:
 
-## Implementation requirements
+```text
+tracking number, receiver name, operational status,
+responsible staff, timestamps, staff attestation,
+and optional non-sensitive operational notes
+```
 
-- Require authenticated, role-authorised staff/admin access before operational workflows exist.
-- Show students only the minimum status and collection information needed for their own parcel.
-- Rate-limit public lookup and claim-generation endpoints.
-- Never place raw QR claim tokens in logs, analytics, screenshots or database events.
-- Store only token hashes; invalidate old tokens when a new claim is issued.
-- Use environment secrets for database URLs, authentication secrets and deployment credentials.
-- Keep Kubernetes secrets out of Git. Commit only templates with placeholders.
-- Test backup and restore before any approved data is stored.
-- Treat a public deployment as a demo unless written institutional approval changes the scope.
+## Data that must not be collected or persisted
 
-## Retention
+- Matric number, student ID, recipient identity-document data, email, phone number, or address
+- Courier identity/details
+- Recipient claim token or Siswa Pos-generated parcel QR label
+- Label image, raw OCR text, OCR diagnostics, or other label content
+- Database URLs, cloud credentials, access tokens, encryption private keys, or B2 application keys
 
-The report describes a three-month parcel-data deletion requirement. The exact retention scope, unclaimed-parcel procedure and any exception process require stakeholder confirmation before implementation with real data. A scheduled cleanup job must be reversible in a staging environment and auditable in production.
+## Access and workflow controls
+
+- Require an authenticated staff session before parcel lookup or receiver name exposure.
+- Return only tracking number, receiver name, and status from scanner lookup.
+- Normalise/validate tracking values server-side and reject duplicate records.
+- Keep manual tracking entry available when camera scanning is unavailable.
+- Record collection with staff visual verification and staff attestation; never scan, type, photograph, or store recipient ID/matric information.
+- Lock collected records from further operational editing.
+- Never restore public tracking/recipient lookup.
+
+## Browser-only OCR
+
+OCR is optional and limited to English/Latin labels. The browser processes a camera/file image locally to suggest a receiver name; staff must review or edit it and select a status before the API receives a record.
+
+Do not upload/store/log label images or raw OCR text, and do not use server-side or third-party/cloud OCR.
+
+## Development and testing
+
+- Use strictly fictional records and labels.
+- Do not seed, commit, screenshot, or otherwise use real parcel/receiver/label data.
+- Keep runtime secrets outside Git and inject them only through an approved runtime mechanism.
+- Do not run `npm audit fix`/`--force` automatically; review dependency changes separately.
+- Security assessment is an authorised non-destructive review, not a certified third-party penetration test.
+
+## Operational boundary
+
+A protected-staging backup/restore drill, immutable backup image, application-side encryption, B2 runtime credential handling, Kubernetes Secrets, and deployment/migration change window remain separate future work. Do not use the old demo deployment configuration for this workflow.
