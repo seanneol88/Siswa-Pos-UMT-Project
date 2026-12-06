@@ -18,6 +18,7 @@ The design uses the bucket-restricted, write-only B2 application key already sto
 | `backup-image/Dockerfile` and `backup-image/siswa-pos-postgres-backup` | Dedicated backup image recipe and quiet backup entrypoint | Required immutable-source placeholders make the image intentionally non-buildable as committed |
 | `docs/staging-postgres-backup-image-build.md` | Image supply-chain, runtime and future test gate | Source-only; no image is built or published |
 | `docs/staging-postgres-backup-image-candidate-review.md` | Public candidate-artifact review before source pinning | Dockerfile values remain placeholders; no image is built or published |
+| `docs/staging-postgres-backup-image-pinning-proposal.md` | `amd64` source-pinning proposal and unresolved registry-digest gate | No Dockerfile value is filled and no image is built or published |
 | `docs/staging-postgres-backup-and-rollback.md` | Backup/restore gate and recovery decision tree | Planning only |
 | `docs/backblaze-b2-backup-foundation-checklist.md` | Bucket/key account controls | No resource values committed |
 
