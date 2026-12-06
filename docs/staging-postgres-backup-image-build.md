@@ -26,7 +26,7 @@ The `backup-image` directory must be the build context. Never run a backup-image
 
 ## Immutable dependency record — required before any build
 
-A future, separately approved image-build change must add a private/reviewable change record with the following non-secret facts and update all placeholder values in the Dockerfile in the same reviewed change:
+The source-only candidate record in [staging-postgres-backup-image-candidate-review.md](./staging-postgres-backup-image-candidate-review.md) identifies public candidate artifacts without approving or inserting them. A future, separately approved source-pinning/image-build change must create a fresh private/reviewable change record with the following non-secret facts and update all placeholder values in the Dockerfile in the same reviewed change:
 
 | Item | Required evidence |
 | --- | --- |
